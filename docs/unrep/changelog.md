@@ -1,5 +1,18 @@
 # UNREP change notes
 
+## 0.2.22 unreleased
+
+- Handle both the single-round decoy launcher and the split chaff/flare
+  layout reported for 0.9.3-261216b. Magazine names and exclusions use
+  the original ammunition reference. Thanks to SEST-DEV of Modern Naval
+  Operations for the report and adapter.
+- Beta packages require Controls & Settings 0.4.1 for the Options menu fix.
+  Main keeps its existing 0.3.2 minimum.
+- Verified offline against Sea Power 0.9.3-261116 and 0.9.3-261216b.
+  Keel selected the matching DLLs. Isolated copies with Unity startup
+  disabled passed partial and capped refills, independent flare stock,
+  and launcher and ship counts. The MNO resupply handoff still needs testing.
+
 ## 0.2.21 unreleased
 
 - UNREP now builds in SEARATS/sp-unrep with pinned Controls and SP Internals.

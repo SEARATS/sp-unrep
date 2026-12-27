@@ -31,8 +31,6 @@ internal static class SupplyInventory
 {
     private static readonly ConditionalWeakTable<Vessel, List<SupplyBin>> Bins = new();
     private static readonly ConditionalWeakTable<WeaponMagazineSystem, HashSet<string>> ExcludedRounds = new();
-    private static readonly AccessTools.FieldRef<WeaponSystemChaff, ChaffAttacher> ChaffAttachment =
-        AccessTools.FieldRefAccess<WeaponSystemChaff, ChaffAttacher>("_chaff");
 
     private static HashSet<string> ReadExcludedRounds(WeaponMagazineSystem magazine)
     {
@@ -78,29 +76,23 @@ internal static class SupplyInventory
         foreach (var magazine in ship._obp._magazineSystems.Concat(ship._obp._campaignMagazineSystems).Distinct())
         foreach (var ammo in magazine._ammunitionList.Distinct())
         {
-            string reference = ammo._ap._ammunitionFileName;
+            string nativeName = ammo._ap._ammunitionFileName;
+            string reference = DecoyRounds.Authored(nativeName);
             bool restricted = ExcludedRounds.GetValue(magazine, ReadExcludedRounds).Contains(reference);
             stocks.Add(new("ammo/" + reference, "Ship ammunition", SupplyLabels.Ammunition(reference), SupplyLabels.Location(magazine._systemName), "units",
                 () => ammo._ap._magazineAmmoCount, () => magazine._initialAmmoCount.GetValueOrDefault(ammo), restricted ? null : delta =>
                 {
                     ammo._ap._magazineAmmoCount += (int)delta;
-                    if (!magazine._isCampaignMagazine) ship.changeAmmunitionAmount(reference, (int)delta);
+                    if (!magazine._isCampaignMagazine) ship.changeAmmunitionAmount(nativeName, (int)delta);
                 }, () => !magazine.Inoperable.Value, showWhenEmpty: true) { RoundPrice = ammo._ap._ammoPoints });
         }
         foreach (var chaff in ship._obp._weaponSystems.OfType<WeaponSystemChaff>())
+        foreach (var round in DecoyRounds.Of(chaff))
         {
-            if (chaff.hasAMagazine() || chaff._ammoInUse is not { } ammo || ChaffAttachment(chaff) is not { } attachment) continue;
-            string reference = ammo._ap._ammunitionFileName;
-            stocks.Add(new("ammo/" + reference, "Mounted weapons", SupplyLabels.Ammunition(reference),
-                SupplyLabels.Location(chaff._systemName), "units", () => chaff.getLoadedAmmoCount(reference),
-                () => chaff._vwp._internalAmmoCount, delta =>
-                {
-                    int rounds = (int)delta;
-                    for (int i = 0; i < rounds; i++) chaff.increaseLoadedAmmoCount(reference);
-                    attachment.AddChaffAmmo(rounds);
-                    chaff._isEmpty = false;
-                }, () => !chaff.Inoperable.Value && !chaff._isReloading, showWhenEmpty: true)
-                { ReceiveOnly = true, RoundPrice = ammo._ap._ammoPoints });
+            stocks.Add(new("ammo/" + round.Reference, "Mounted weapons", SupplyLabels.Ammunition(round.Reference),
+                SupplyLabels.Location(chaff._systemName), "units", () => round.Loaded, () => round.Capacity,
+                delta => round.Load((int)delta), () => !chaff.Inoperable.Value && !chaff._isReloading, showWhenEmpty: true)
+                { ReceiveOnly = true, RoundPrice = round.RoundPrice });
         }
         foreach (var weapon in ship._obp._weaponSystems)
         foreach (var container in weapon._containers)

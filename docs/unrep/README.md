@@ -1,5 +1,14 @@
 # UNREP
 
+### Countermeasures
+
+Use the ammunition name from the authored INI for supply cargo and
+`UNREPExcludedAmmo`. When the game splits one decoy into `~chaff` and
+`~flare`, the launcher shows one receive-only stock. Its count is the lower
+of the two quantities. Each supplied round tops up both bands that still
+have room. Separately authored rounds stay independent. Magazine-backed
+launchers draw from their magazine and have no additional refill row.
+
 ### Rigging demos
 
 Enable **[CT] UNREP** and **Controls & Settings**. In Unit Status, open **Supplies** and select **Enable UNREP** on the supplier. A queued fuel transfer on ships with matching fittings deploys the hose when the receiver takes station. **Sacramento refuels

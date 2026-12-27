@@ -25,7 +25,14 @@ The output is src/UNREP/bin/Release/UNREP.dll. Override the SeaPowerDir and
 AnchorChainDll MSBuild properties for a non-default installation. On Windows,
 omitting DeployToGame=false deploys to the local game. Close Sea Power first.
 Enable [Controls & Settings](https://steamcommunity.com/sharedfiles/filedetails/?id=3839698527)
-0.3.2 or newer before enabling UNREP.
+0.3.2 or newer before enabling UNREP on main. For the 261216b beta test,
+use Controls & Settings 0.4.1 or newer. Run the two offline launcher checks
+without Sea Power by compiling each layout separately.
+
+```powershell
+dotnet run --project tests/DecoyRounds -p:SplitRounds=false
+dotnet run --project tests/DecoyRounds -p:SplitRounds=true
+```
 
 The [VERTREP rope code](src/UNREP/Rigging/Vertrep) includes its
 [original license](src/UNREP/Rigging/Vertrep/LICENSE). See the
