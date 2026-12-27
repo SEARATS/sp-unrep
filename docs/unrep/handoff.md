@@ -1,5 +1,20 @@
 # UNREP development handoff
 
+### 0.2.23 compatibility work
+
+`CompatibilityRules.cs` contains the MNO hull defaults, pool weights,
+inference thresholds, launcher policy and surface gate. `Rigging/ShipStation.cs`
+reads only station geometry from the profile. `SupplyInventory.Read` handles
+both receiver classes. The supplier and VERTREP still require a vessel.
+The public checks in `UNREPApi.cs` use the same matcher as `SupplyTransfers`.
+
+Run `dotnet run --project tests/Compatibility` for fixture-based tests. Fixtures
+replace Unity and the physical approach. Follow up in a mission with MNO using
+a rigged receiver and one of each donor hull. Inspect both sides in motion.
+Use `seapower-cli unrep-check --supplier ID --receiver ID` before and after a
+reload. Queue a surfaced submarine and order a dive mid-transfer. Confirm that
+its original route and the new dive order survive and stock stops changing.
+
 ### Foucault's rope kit
 
 UNREP fuel transfer rigging uses the catenary solver and round tube

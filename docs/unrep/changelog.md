@@ -1,7 +1,28 @@
 # UNREP change notes
 
+## 0.2.23 unreleased
+
+- Reuse animated hose fittings on eight MNO support ships or name a donor
+  hull with `RiggingProfile`. Existing ships keep their own capacities.
+- Add `Fleet`, `Limited` and `Oiler` ammunition budgets. Explicit pools and
+  fixed cargo take priority. Uncatalogued rounds can use automatic matching.
+- Add optional magazine-less launcher reloads. Existing installs keep the
+  automatic launcher rule off. No changes to vanilla INIs are needed.
+- Queue surfaced submarines for alongside replenishment. Diving ends a visit.
+- Add the public `UNREPApi` and per-weapon reports for Sea Power CLI 0.2.3.
+  The CLI and MNO are optional.
+- Credits to SocRefleX27 (SEST-DEV) for the Modern Naval Operations
+  hull mappings, pool weights, launcher rule and compatibility work.
+  See MNO-LICENSE.txt for source and permission.
+- Offline verification covers matching, point conservation, both decoy
+  layouts, queue checks and dive interruption. Rendering and live transfers
+  still need an in-game check.
+
 ## 0.2.22 unreleased
 
+- Added a Gameplay switch for alongside transfers without hose simulation.
+  Existing settings keep full rigging. A supplier can opt out individually
+  with `UseFuelHoses=False` under `[UNREP]`.
 - Handle both the single-round decoy launcher and the split chaff/flare
   layout reported for 0.9.3-261216b. Magazine names and exclusions use
   the original ammunition reference. Thanks to SEST-DEV of Modern Naval
@@ -11,7 +32,8 @@
 - Verified offline against Sea Power 0.9.3-261116 and 0.9.3-261216b.
   Keel selected the matching DLLs. Isolated copies with Unity startup
   disabled passed partial and capped refills, independent flare stock,
-  and launcher and ship counts. The MNO resupply handoff still needs testing.
+  launcher and ship counts, and the global hose setting. In-game movement
+  and the MNO resupply handoff still need testing.
 
 ## 0.2.21 unreleased
 

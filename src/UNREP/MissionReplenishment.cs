@@ -31,7 +31,7 @@ internal static class MissionReplenishment
             SupplyPolicy.For(supplier).Enable(supplier, false, true);
             foreach (string receiver in ini.readValue("UNREPOrders", key, "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()))
             {
-                if (!scene.ObjectsByPvKey.TryGetValue(receiver, out var target) || target is not Vessel ship || !SupplyTransfers.Available(ship))
+                if (!scene.ObjectsByPvKey.TryGetValue(receiver, out var target) || target is not ObjectBase ship || !SupplyTransfers.Available(ship))
                 {
                     Debug.LogWarning($"[UNREP] Unknown or unavailable receiver {receiver} for {key}.");
                     continue;

@@ -87,12 +87,12 @@ internal class VertrepOperation(Vessel source)
         plan.SyncSupplies();
         return plan;
     }
-    internal static bool Uses(Vessel ship) => Operations.Any(op =>
+    internal static bool Uses(ObjectBase ship) => Operations.Any(op =>
         op.Source == ship && (op.Helicopters.Any(helo => !helo.Released) || op.Receivers.Any(plan => plan.InUse))
         || op.Receivers.Any(plan => plan.Target == ship && plan.InUse));
     internal static double AirborneCargo(Vessel ship, string key) => Operations.Where(op => op.Source == ship)
         .SelectMany(op => op.Helicopters).Where(helo => helo.Transfer?.Stock.Key == key).Sum(helo => helo.Cargo);
-    internal static double IncomingCargo(Vessel ship, string key) => Operations.SelectMany(op => op.Helicopters)
+    internal static double IncomingCargo(ObjectBase ship, string key) => Operations.SelectMany(op => op.Helicopters)
         .Where(helo => helo.Transfer?.Target == ship && helo.Transfer.Stock.Key == key).Sum(helo => helo.Cargo);
     internal static bool Assigned(Helicopter aircraft) => Operations.SelectMany(op => op.Helicopters)
         .Any(helo => helo.Aircraft == aircraft && !helo.Released);

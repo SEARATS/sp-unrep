@@ -1,5 +1,132 @@
 # UNREP
 
+## Mod compatibility in 0.2.23
+
+### Reusing hose fittings
+
+UNREP recognizes eight Modern Naval Operations (MNO) hulls. With MNO's
+replenishment fittings installed, these ships inherit the animated hose stations
+of the models they use. MNO supplies the fuel and ammunition quantities.
+
+| MNO hull ID | Rigging profile |
+| --- | --- |
+| `usn_taoe_supply`, `jmsdf_aoe_mashuu`, `rn_aor_tide`, `plan_aor_type901` | `usn_aoe_sacramento` |
+| `usn_take_lewis_clark` | `usn_ae_kilauea` |
+| `usn_tao_kaiser` | `ae_ao_teide` |
+| `plan_aor_type903a` | `wp_vt_boris_chilikin` |
+| `rfn_aor_pashin` | `wp_vt_kazbek` |
+
+For your own clone, choose a shipped `unit_extensions/<id>_unrep_rigging.ini`
+with matching meshes. A mission's station values take priority, followed by the
+ship's station and shared rig, then the profile. `RiggingProfile=None` opts out
+of inheritance. This setting only affects geometry.
+
+### Stocking a new supplier
+
+```ini
+[UNREP]
+RiggingProfile=usn_aoe_sacramento
+CargoFuelCapacityKg=3000000
+AmmoProfile=Fleet
+AmmoBudgetPoints=100000
+
+[UNREPAmmoPools]
+Area-defense missiles=25000
+Heavyweight torpedoes=0
+```
+
+Choose `Fleet` for broad coverage, `Limited` for a smaller share of strike
+weapons or `Oiler` for defensive stores, guns and light ASW weapons. Set a
+positive whole point budget. Explicit pool amounts always win, including
+zeros. Here 25,000 points are set aside, no heavyweight torpedoes are
+stocked and the other categories share the remaining 75,000. If explicit
+amounts exhaust or exceed the budget, UNREP keeps them and adds nothing.
+Unless overridden, countermeasures take up to 1,000, 600 or 300 points
+respectively, capped at 10% of the budget. Profiles never create fixed rounds.
+
+### Modded rounds and launchers
+
+The defaults in `supplies.ini` also apply to older installs with no new keys.
+
+```ini
+[Compatibility]
+AutoClassifyAmmunition=True
+AutoEnableLauncherReloads=False
+RespectExplicitReloadSettings=True
+IncludeVanillaLaunchers=False
+```
+
+A round's explicit `[General] UNREPAmmoPool` wins, followed by the stock
+catalog. For unknown rounds, automatic matching uses type and target.
+AAW missiles of at least 300 kg use area defense. ASuW missiles with
+`LandAttackCapability=Installation` or `Mobile` use land attack, otherwise
+those above 2,000 points use heavy anti-ship stores. Torpedoes switch to
+heavyweight at 800 kg and projectiles to naval gun ammunition at 2 kg.
+ASW missiles, RBU, ASROC and depth charges use the ASW pool. Chaff,
+noisemakers and MOSS use countermeasures. Unrecognized types require a
+manual assignment or exact stock. Pool transfers always require a valid
+positive game price and preserve fixed cargo priority.
+
+To allow hypothetical launcher reloads, enable `AutoEnableLauncherReloads`
+globally or under the receiving hull's `[UNREP]`. The hull setting wins.
+The automatic rule requires a launcher with original ammunition and no
+magazine. By default it skips stock hull IDs and respects explicit
+`ReloadableWithoutMagazine=False`. Native reloads, TRAM's authored permissions
+and magazine exclusions continue to apply independently. This rule runs
+inside UNREP and leaves the game's launcher flags alone.
+
+### Receiving on a submarine
+
+Surface the submarine, then queue it from a friendly supplier's Supplies tab
+or use `[UNREPOrders]`. The submarine must have a surface depth order and be
+within 0.5 m of the surface with the game reporting it surfaced. A dive order
+or loss of surface contact releases the station before the next debit.
+Delivered stores stay aboard. Requeue when surfaced. The same range, speed,
+formation, side and stock rules apply as for surface ships.
+
+Submarines receive eligible ammunition, food, water and spares alongside.
+Set `[UNREP] FuelCapacityKg` and `FuelKg` to model an optional fuel store.
+UNREP does not change submarine propulsion or battery use. Submarines are
+receivers only and use the simplified station without hose meshes or VERTREP.
+
+### Integration and inspection
+
+On the game thread, call `UNREP.UNREPApi` after the mission loads.
+
+| Member | Meaning |
+| --- | --- |
+| `IsActive` | Plugin initialization completed and its controller is alive. |
+| `IsSupplier(vessel)` | Native or UNREP supply fittings, or enabled as a supplier. |
+| `ManagesSupply(vessel)` | UNREP cargo, pools, fixed cargo or active UNREP / VERTREP policy. Use this to suppress duplicate supply systems. |
+| `CanReplenish(supplier, receiver)` | A new alongside visit can be queued. Speed and range are checked during approach. |
+| `QueueStatus(supplier, receiver)` | Empty if ready, otherwise the queue blocker. |
+| `CheckReloads(supplier, receiver)` | Per-location ammunition report with access, status, source, pool, price and stock. |
+
+The companion Sea Power CLI 0.2.3 offers `unrep-check --supplier ID --receiver ID`.
+Get instance IDs from `seapower-cli units`. Inspection never queues a visit.
+
+The hull mappings, ammunition allocations and launcher rule adapt
+[SocRefleX27's MNO](https://github.com/SEST-HOBBY/Seapower-mods/tree/c97f948f863d1655f6657b64e07cb37a7c9028e5/integration).
+The [MIT notice](../../src/UNREP/MNO-LICENSE.txt) ships with UNREP.
+
+### Alongside transfers without hoses
+
+To keep the rendezvous, station keeping, transfer queue and breakaway while
+skipping the fuel hose simulation, uncheck **Use fuel hoses for new alongside
+visits** in the UNREP Gameplay settings. Both ships must still be underway,
+in range and aligned. Fuel flows at one configured rate. No fittings are
+required. A visit already taking station keeps its current mode until it ends.
+Scripted rigging demonstrations and VERTREP are independent.
+
+The installation default in `supplies.ini` is `[Transfer] UseFuelHoses=True`.
+Existing installs can omit the key. To opt just one supplier out, add this to
+its vessel INI or unit extension. The global switch can disable hoses for all ships.
+
+```ini
+[UNREP]
+UseFuelHoses=False
+```
+
 ### Countermeasures
 
 Use the ammunition name from the authored INI for supply cargo and

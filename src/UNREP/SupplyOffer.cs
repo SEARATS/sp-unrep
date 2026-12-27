@@ -20,7 +20,7 @@ internal class SupplyOffer(SupplyStock source, SupplyStock delivery, double pric
     internal static IEnumerable<SupplyOffer> Match(List<SupplyStock> sources, List<SupplyStock> destinations,
         Func<string, string> category)
     {
-        var direct = sources.Where(s => s.CanChange && !s.IsAmmoPool)
+        var direct = sources.Where(s => s.CanChange && !s.IsAmmoPool && !s.ReceiveOnly)
             .ToLookup(s => s.Key, StringComparer.OrdinalIgnoreCase);
         var pools = sources.Where(s => s.IsAmmoPool).ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var group in destinations.Where(s => s.CanChange && !s.IsAmmoPool)

@@ -9,6 +9,8 @@ namespace UNREP;
 internal static class SupplyTuning
 {
     private const string UnitSection = "UNREP";
+    private const string TransferSection = "Transfer";
+    private const string HosesKey = "UseFuelHoses";
     private const string ReservesSection = "Reserves";
     private const string PropulsionSection = "Propulsion";
     private const string StopWhenOutOfFuelKey = "StopWhenOutOfFuel";
@@ -40,10 +42,18 @@ internal static class SupplyTuning
         ["SparePartsPerDCTeam"] = new("Extra parts use per active DC team", 100, 0, hourly: true)
     };
 
+    internal static bool AutoClassifyAmmunition { get; private set; }
+    internal static LauncherOptions Launchers { get; private set; }
+
     internal static void Register(IniHandler ini)
     {
         installed = ini;
+        bool Flag(string key, bool fallback) => ini.readValue("Compatibility", key, fallback, performLogging: false);
+        AutoClassifyAmmunition = Flag("AutoClassifyAmmunition", true);
+        Launchers = new(Flag("AutoEnableLauncherReloads", false), Flag("RespectExplicitReloadSettings", true),
+            Flag("IncludeVanillaLaunchers", false));
         var defaults = new SettingsValues();
+        defaults.Set(TransferSection, HosesKey, ini.readValue(TransferSection, HosesKey, true, performLogging: false) ? 1 : 0);
         foreach (var (key, _) in OptionalReserves)
             defaults.Set(ReservesSection, key, ini.readValue(ReservesSection, key, true) ? 1 : 0);
         defaults.Set(PropulsionSection, StopWhenOutOfFuelKey,
@@ -62,17 +72,18 @@ internal static class SupplyTuning
         GameplaySettings.Register("UNREP", settings, Build);
     }
 
-    internal static double Value(Vessel ship, string prefix)
+    internal static double Value(ObjectBase ship, string prefix)
     {
         var formula = Formulas[prefix];
-        var unit = ship.VP;
+        var unit = ship._obp;
+        float displacement = ship is Submarine sub ? sub.SP._displacement : ((Vessel)ship).VP._displacement;
         if (UnitValue(formula.AmountSuffix, MaxQuantity) is { } absolute) return absolute;
 
         double baseAmount = Global(formula.BaseSuffix, formula.Base, MaxQuantity);
         double perTonne = Global(formula.PerTonneSuffix, formula.PerTonne, MaxPerTonne);
         if (UsesEstimates(settings.Current) && baseAmount == formula.Base && perTonne == formula.PerTonne
             && (prefix is "Fuel" or "FuelCapacity" or "AviationFuel" or "AviationFuelCapacity" or "Water" or "WaterCapacity")
-            && ReserveEstimates.For(prefix, unit._displacement,
+            && ReserveEstimates.For(prefix, displacement,
                 unit.Simple?._ini?.readValue("AI", "Role", "") ?? "",
                 unit.Simple?._ini?.readValue("MainPowerSystem", "Type", "") ?? "") is { } estimate)
             (baseAmount, perTonne) = estimate;
@@ -80,7 +91,7 @@ internal static class SupplyTuning
         baseAmount = UnitValue(formula.BaseSuffix, MaxQuantity) ?? baseAmount;
         perTonne = UnitValue(formula.PerTonneSuffix, MaxPerTonne) ?? perTonne;
         double multiplier = UnitValue("Multiplier", MaxMultiplier) ?? Global("Multiplier", 1, MaxMultiplier);
-        return Scale(baseAmount, perTonne, unit._displacement, multiplier);
+        return Scale(baseAmount, perTonne, displacement, multiplier);
 
         double? UnitValue(string suffix, double max) =>
             formula.Read(installed, unit._objectIniName, prefix, suffix, max, strict: false)
@@ -90,9 +101,9 @@ internal static class SupplyTuning
             ConfigValue(settings.Current, formula.Section, prefix + suffix, fallback, max);
     }
 
-    internal static double? ShipQuantity(Vessel ship, string key) =>
-        ReadNumber(installed, ship.VP._objectIniName, key, MaxQuantity, strict: false)
-        ?? ReadNumber(ship.VP.Simple?._ini, UnitSection, key, MaxQuantity, strict: false);
+    internal static double? ShipQuantity(ObjectBase ship, string key) =>
+        ReadNumber(installed, ship._obp._objectIniName, key, MaxQuantity, strict: false)
+        ?? ReadNumber(ship._obp.Simple?._ini, UnitSection, key, MaxQuantity, strict: false);
 
     internal static double AviationFuelCapacity(Vessel ship) =>
         ship._obp._flightDeck?._vehiclesOnBoard.Count > 0 ? Value(ship, "AviationFuelCapacity")
@@ -104,6 +115,11 @@ internal static class SupplyTuning
 
     internal static bool ReserveEnabled(string key) => ReserveEnabled(settings.Current, key);
     internal static bool StopWhenOutOfFuel => CutsPropulsion(settings.Current);
+    internal static bool UseFuelHoses(IniHandler? supplier) => UsesHoses(settings.Current)
+        && (supplier?.readValue(UnitSection, HosesKey, true, performLogging: false) ?? true);
+
+    private static bool UsesHoses(SettingsValues values) =>
+        values.Get(TransferSection, HosesKey, settings.Defaults.Get(TransferSection, HosesKey, 1)) != 0;
 
     private static bool CutsPropulsion(SettingsValues values) => values.Get(PropulsionSection, StopWhenOutOfFuelKey,
         settings.Defaults.Get(PropulsionSection, StopWhenOutOfFuelKey, 1)) != 0;
@@ -116,6 +132,8 @@ internal static class SupplyTuning
 
     private static void Build(StackPanel panel, SettingsDraft draft)
     {
+        panel.Children.Add(draft.Editor(Check("Use fuel hoses for new alongside visits", UsesHoses(draft.Values),
+            enabled => draft.Set(TransferSection, HosesKey, enabled ? 1 : 0))));
         panel.Children.Add(Section("Optional reserves", Stack(OptionalReserves.Select(reserve =>
             draft.Editor(Check(reserve.Label, ReserveEnabled(draft.Values, reserve.Key),
                 enabled => draft.Set(ReservesSection, reserve.Key, enabled ? 1 : 0)))).ToArray())));

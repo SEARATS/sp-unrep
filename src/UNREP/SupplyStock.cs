@@ -22,6 +22,7 @@ internal class SupplyStock(string key, string category, string name, string loca
     internal bool CanChange => change != null;
     internal bool ReceiveOnly { get; set; }
     internal bool IsFixedCargo { get; set; }
+    internal ReloadAccess Access { get; init; }
     internal float RoundPrice { get; set; }
     internal bool IsAmmoPool { get; set; }
     internal bool IsFuelCargo { get; set; }

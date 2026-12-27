@@ -1,5 +1,6 @@
 using System.Globalization;
 using SeaPower;
+using UNREP;
 using UnityEngine;
 
 namespace UnrepRigging;
@@ -22,7 +23,20 @@ internal readonly struct IniField(IniHandler? ini, string section, string key)
 internal class ShipStation(Vessel ship, string section, IniHandler? mission = null, string line = "", string role = "")
 {
     private readonly IniHandler? vessel = ship.VP.Simple?._ini;
-    private readonly string shared = section.Length > 0 ? ship.VP.Simple?._ini?.readValue(section, "SharedRig", "") ?? "" : "";
+    private static readonly Dictionary<string, IniHandler?> Profiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IniHandler? profile = ReadProfile(ship);
+
+    private static IniHandler? ReadProfile(Vessel unit)
+    {
+        var requested = unit.VP.Simple?._ini?.readValue("UNREP", "RiggingProfile", "", performLogging: false);
+        string id = CompatibilityRules.Rigging(unit.VP._objectIniName, requested);
+        if (id.Length == 0) return null;
+        if (Profiles.TryGetValue(id, out var cached)) return cached;
+        string path = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "unit_extensions", id + "_unrep_rigging.ini");
+        var ini = Utils.openIniFile(path, logErrors: false, useCaching: false, forceDisk: true);
+        if (ini == null) Debug.LogWarning($"[UNREP] Missing rigging profile {id} for {unit.VP._objectIniName}.");
+        return Profiles[id] = ini;
+    }
     private Fitting? loadedDeck;
     internal string Section => section;
     internal bool HasFitting => Field("Fitting").Exists || Field("UseLoadedDeckEdge").Exists;
@@ -62,7 +76,13 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
         var local = Select(mission, line, scenarioKey ?? role + key);
         if (local.Exists || section.Length == 0 || vessel == null) return local;
         var field = Select(vessel, section, key);
-        return field.Exists || shared.Length == 0 ? field : Select(vessel, shared, key);
+        if (field.Exists) return field;
+        var shared = vessel.readValue(section, "SharedRig",
+            profile?.readValue(section, "SharedRig", "", performLogging: false) ?? "", performLogging: false);
+        if (shared.Length > 0) field = Select(vessel, shared, key);
+        if (field.Exists || profile == null) return field;
+        field = Select(profile, section, key);
+        return field.Exists || shared.Length == 0 ? field : Select(profile, shared, key);
     }
 
     internal Fitting Guide()
@@ -100,7 +120,7 @@ internal class ShipStation(Vessel ship, string section, IniHandler? mission = nu
         hangingDrop = 0;
         string mask = Field("StowedHose").Text();
         if (mask.Length == 0) return null;
-        var ini = mission?.doesSectionExist(mask) == true ? mission : vessel;
+        var ini = mission?.doesSectionExist(mask) == true ? mission : vessel?.doesSectionExist(mask) == true ? vessel : profile;
         return ini != null && ini.doesSectionExist(mask) ? StockHoseMask.Hide(ship, ini, mask, fitting, out hangingDrop)
             : throw new ArgumentException($"Missing hose mask [{mask}] on {ship._sectionName}.");
     }

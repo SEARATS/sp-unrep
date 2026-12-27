@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/UNREP/CompatibilityRules.cs;../../src/UNREP/SupplyStock.cs;../../src/UNREP/SupplyOffer.cs;../../src/UNREP/SupplyTransfers.cs;../../src/UNREP/UNREPApi.cs" />
+    <None Include="../../src/UNREP/unit_extensions/*_unrep_rigging.ini" Link="rigging/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

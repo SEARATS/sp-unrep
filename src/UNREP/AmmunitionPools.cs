@@ -27,21 +27,47 @@ internal static class AmmunitionPools
         if (Categories.TryGetValue(reference, out string category)) return category;
         var ini = Utils.openIniFile("/ammunition", "/" + reference + ".ini", logErrors: false);
         string fallback = StockCategories.GetValueOrDefault(reference) ?? "";
-        return Categories[reference] = ini?.readValue("General", "UNREPAmmoPool", fallback)?.Trim() ?? fallback;
+        if (ini != null)
+        {
+            string Field(string key) => ini.readValue("General", key, "", performLogging: false).Trim();
+            if (ini.doesKeyExist("General", "UNREPAmmoPool"))
+                fallback = Field("UNREPAmmoPool");
+            else if (fallback.Length == 0 && SupplyTuning.AutoClassifyAmmunition)
+                fallback = CompatibilityRules.Infer(Field("Type"), Field("TargetType"), Field("LandAttackCapability"),
+                    ini.readValue("General", "Mass", 0f, performLogging: false),
+                    ini.readValue("General", "AmmoPoints", 0f, performLogging: false));
+        }
+        return Categories[reference] = fallback;
     }
     private static readonly ConditionalWeakTable<Vessel, List<SupplyStock>> Ships = new();
     internal static List<SupplyStock> For(Vessel ship) => Ships.GetValue(ship, vessel =>
     {
         List<SupplyStock> pools = [];
         var ini = vessel.VP.Simple?._ini;
-        if (ini == null || !ini.doesSectionExist(Section)) return pools;
-        foreach (string name in ini.GetAllKeysOfSection(Section))
-        {
-            if (!int.TryParse(ini.readValue(Section, name, ""), out int capacity) || capacity <= 0)
+        if (ini == null) return pools;
+        Dictionary<string, int> capacities = new(StringComparer.OrdinalIgnoreCase);
+        if (ini.doesSectionExist(Section))
+            foreach (string key in ini.GetAllKeysOfSection(Section))
             {
-                UnityEngine.Debug.LogWarning($"[UNREP] Invalid ammunition pool {name} on {vessel.VP._objectIniName}.");
-                continue;
+                if (!int.TryParse(ini.readValue(Section, key, ""), out int points) || points < 0)
+                {
+                    UnityEngine.Debug.LogWarning($"[UNREP] Invalid ammunition pool {key} on {vessel.VP._objectIniName}.");
+                    points = 0;
+                }
+                capacities[key.Trim()] = points;
             }
+        string profile = ini.readValue("UNREP", "AmmoProfile", "", performLogging: false).Trim();
+        if (profile.Length > 0)
+        {
+            if (Enum.TryParse<AmmoProfile>(profile, true, out var kind) && Enum.IsDefined(typeof(AmmoProfile), kind)
+                && int.TryParse(ini.readValue("UNREP", "AmmoBudgetPoints", ""), out int budget) && budget > 0)
+                CompatibilityRules.Allocate(kind, budget, capacities);
+            else
+                UnityEngine.Debug.LogWarning($"[UNREP] Invalid AmmoProfile or AmmoBudgetPoints on {vessel.VP._objectIniName}.");
+        }
+        foreach (var (name, capacity) in capacities)
+        {
+            if (capacity <= 0 || name.Length == 0) continue;
             decimal balance = capacity;
             pools.Add(new("pool/" + name, "Replenishment cargo", name, "Ammunition Hold", "points",
                 () => (double)balance, () => capacity, delta => balance = Math.Clamp(balance + (decimal)delta, 0, capacity),

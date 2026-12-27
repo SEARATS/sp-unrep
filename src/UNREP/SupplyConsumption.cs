@@ -6,9 +6,9 @@ using SeaPower;
 namespace UNREP;
 
 [HarmonyPatch]
-internal class SupplyConsumption(Vessel ship)
+internal class SupplyConsumption(ObjectBase ship)
 {
-    private static readonly ConditionalWeakTable<Vessel, SupplyConsumption> Ships = new();
+    private static readonly ConditionalWeakTable<ObjectBase, SupplyConsumption> Ships = new();
     private static readonly Action<Compartments, float> SetWantedVelocity = AccessTools.MethodDelegate<Action<Compartments, float>>(
         AccessTools.PropertySetter(typeof(Compartments), nameof(Compartments.WantedVelocityInKnots)));
     private readonly List<SupplyBin> bins = SupplyInventory.Additional(ship);
@@ -19,9 +19,9 @@ internal class SupplyConsumption(Vessel ship)
     private readonly double partsPerTeam = SupplyTuning.Value(ship, "SparePartsPerDCTeam");
     private int repairTeams;
 
-    internal static SupplyConsumption For(Vessel ship) => Ships.GetValue(ship, unit => new(unit));
-    private static bool Operating(Vessel ship) => ship._canUpdate && !ship.IsDestroyed && !ship.Disabled
-        && ship._compartments is { _isSinking: false } && !Globals._inMuseum;
+    internal static SupplyConsumption For(ObjectBase ship) => Ships.GetValue(ship, unit => new(unit));
+    private static bool Operating(ObjectBase ship) => ship._canUpdate && !ship.IsDestroyed && !ship.Disabled
+        && ship.Compartments is { _isSinking: false } && !Globals._inMuseum;
 
     [HarmonyPostfix, HarmonyPatch(typeof(Compartments), nameof(Compartments.UpdateWantedVelocityInKnots))]
     private static void CutPropulsion(Compartments __instance)
@@ -39,7 +39,7 @@ internal class SupplyConsumption(Vessel ship)
         if (!bin.Enabled || !Operating(ship)) return 0;
         double rate = bin.Key switch
         {
-            "Fuel" => -fuelStandard * FuelTelegraph.Load(ship),
+            "Fuel" when ship is Vessel vessel => -fuelStandard * FuelTelegraph.Load(vessel),
             "Food" => -foodUse,
             "Water" => waterProduction,
             "SpareParts" => -partsUse - repairTeams * partsPerTeam,
@@ -55,7 +55,10 @@ internal class SupplyConsumption(Vessel ship)
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Vessel), nameof(Vessel.OnFixedUpdate))]
-    private static void EndTick(Vessel __instance)
+    private static void EndTick(Vessel __instance) => Consume(__instance);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Submarine), nameof(Submarine.OnFixedUpdate))]
+    private static void Consume(ObjectBase __instance)
     {
         if (!Operating(__instance) || GameTime.IsPaused() || GameTime.fixedDeltaTime <= 0) return;
         var consumption = For(__instance);

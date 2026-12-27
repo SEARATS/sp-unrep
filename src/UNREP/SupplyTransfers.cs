@@ -29,10 +29,10 @@ internal class UnrepSupply(SupplyTransfer job, SupplyOffer offer) : INotifyPrope
 }
 
 // One station visit serves the receiver's ordered supply plan.
-internal class SupplyTransfer(Vessel source, Vessel target)
+internal class SupplyTransfer(Vessel source, ObjectBase target)
 {
     internal Vessel Source { get; } = source;
-    internal Vessel Target { get; } = target;
+    internal ObjectBase Target { get; } = target;
     internal List<UnrepSupply> Supplies { get; } = [];
     internal AlongsideStation? Station { get; private set; }
     internal UnrepSupply? Current { get; private set; }
@@ -80,6 +80,8 @@ internal class SupplyTransfer(Vessel source, Vessel target)
         if (Finished) return;
         if (!SupplyTransfers.Available(Source) || !SupplyTransfers.Available(Target) || Source._taskforce != Target._taskforce)
         { Release(); State = "Ship unavailable"; return; }
+        if (!SupplyTransfers.Surfaced(Target))
+        { Release(); State = "Submarine diving"; return; }
         var plan = Supplies.FirstOrDefault(item => item.Runnable && RemainingOrder(item) > 0.000001);
         if (!ending && plan == null)
         {
@@ -156,9 +158,11 @@ internal static class SupplyTransfers
     internal static readonly List<SupplyTransfer> Jobs = [];
     private static float previous = float.NaN;
     private static ObjectsManager? world;
-    internal static bool Available(Vessel? ship) => ship != null && ship._obp != null && !ship.IsDestroyed
+    internal static bool Surfaced(ObjectBase target) => target is not Submarine sub ||
+        CompatibilityRules.Surfaced(sub.IsSubmerged.Value, sub.DesiredAltitude.Value, sub._geoPosition._height);
+    internal static bool Available(ObjectBase? ship) => ship is Vessel or Submarine && ship != null && ship._obp != null && !ship.IsDestroyed
         && ship.IsPlayerUnit && ship.AcceptsOrdersFromPlayer;
-    internal static string Blocked(Vessel source, Vessel target)
+    internal static string Blocked(Vessel source, ObjectBase target)
     {
         if (!source.SupplyAllowed.Value || !target.SupplyAllowed.Value) return "Supply disabled";
         if (Vector3.Distance(source.transform.position, target.transform.position) > SupplySettings.RangeNm * 27.559496)
@@ -167,7 +171,7 @@ internal static class SupplyTransfers
             return "Waiting for speed";
         return "";
     }
-    internal static SupplyTransfer Plan(Vessel source, Vessel target)
+    internal static SupplyTransfer Plan(Vessel source, ObjectBase target)
     {
         var plan = Jobs.FirstOrDefault(job => job.Source == source && job.Target == target);
         if (plan == null) { plan = new(source, target); Jobs.Add(plan); }
@@ -178,6 +182,7 @@ internal static class SupplyTransfers
     {
         if (!Available(job.Source) || !Available(job.Target) || job.Source == job.Target || job.Source._taskforce != job.Target._taskforce)
             return "Ship unavailable";
+        if (!Surfaced(job.Target)) return "Surface submarine first";
         if (!SupplyPolicy.For(job.Source).Unrep) return "UNREP disabled";
         if (job.Source.IsFormationWingman) return "Supplier must lead formation";
         if (!job.Source.SupplyAllowed.Value || !job.Target.SupplyAllowed.Value) return "Supply disabled";

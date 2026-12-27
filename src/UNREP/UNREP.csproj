@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.2.22</Version>
+    <Version>0.2.23</Version>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\UNREP</PluginDeployDirectory>
   </PropertyGroup>
@@ -26,6 +26,7 @@
   <Target Name="DeployToSeaPower" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' and '$(DeployToGame)' == 'true'">
     <Error Condition="!Exists('$(SeaPowerDir)\Sea Power.exe')" Text="Sea Power was not found. Set SeaPowerDir." />
     <Copy SourceFiles="@(RiggingMission)" DestinationFolder="$(PluginDeployDirectory)/missions" />
+    <Copy SourceFiles="MNO-LICENSE.txt" DestinationFolder="$(PluginDeployDirectory)" />
     <Copy SourceFiles="Rigging/Vertrep/LICENSE" DestinationFiles="$(PluginDeployDirectory)/VERTREP-LICENSE.txt" />
     <MakeDir Directories="$(PluginDeployDirectory)" />
     <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\_info.ini" DestinationFolder="$(PluginDeployDirectory)" SkipUnchangedFiles="true" />

@@ -40,6 +40,7 @@ public class SuppliesController : MonoBehaviour
 
     private void OnDestroy()
     {
+        UNREPApi.IsActive = false;
         page.Dispose();
         unrepPage.Dispose();
         vertrepPage.Dispose();

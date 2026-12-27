@@ -24,7 +24,7 @@ internal class TransferView
         Content = FillPanel("UnrepPanel", 8, Text("Receiving ships"), Scroll(Stack(empty, rows.Panel)), message);
         refresh = () =>
         {
-            var receivers = ship._taskforce?._taskforceUnits.OfType<Vessel>()
+            var receivers = ship._taskforce?._taskforceUnits.OfType<ObjectBase>()
                 .Where(unit => unit != ship && SupplyTransfers.Available(unit)) ?? [];
             var plans = receivers.Select(unit => SupplyTransfers.Plan(ship, unit))
                 .Where(plan => plan.Supplies.Count > 0).OrderBy(plan => plan.Finished ? 1 : 0)

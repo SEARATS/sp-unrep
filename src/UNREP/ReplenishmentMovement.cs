@@ -51,7 +51,7 @@ internal class MovementLease(ObjectBase unit)
     internal void Speed(float knots)
     {
         // Native avoidance uses telegraph changes to break mutual collision locks.
-        if (unit is Vessel && unit.CollisionAvoidance?.UnitToAvoid != null) return;
+        if (unit is Vessel or Submarine && unit.CollisionAvoidance?.UnitToAvoid != null) return;
         demand = knots;
         hasSpeed = true;
         if (speedCommand is { } command && OwnsSpeed && Math.Abs(command.Value - knots) < 0.2) return;
@@ -73,7 +73,7 @@ internal class MovementLease(ObjectBase unit)
     private static void KeepStationSpeed(ObjectBase __instance, ref SpeedRequest request)
     {
         if (!Active.TryGetValue(__instance, out var lease) || !lease.Owned || !lease.hasSpeed) return;
-        if (__instance is Vessel && __instance.CollisionAvoidance?.UnitToAvoid != null) return;
+        if (__instance is Vessel or Submarine && __instance.CollisionAvoidance?.UnitToAvoid != null) return;
         request = SpeedRequest.Knots(lease.demand);
         lease.speedCommand = request;
     }
@@ -97,12 +97,14 @@ internal class AlongsideStation(SupplyTransfer job)
     private readonly Dictionary<int, UnrepRigging.TransferHose?> hoses = [];
     internal UnrepRigging.TransferHose? Hose => hoses.GetValueOrDefault(side);
     private readonly TransferPositions positions = new(job.Source.VP.Simple?._ini);
+    // Keep the same mode for both sides and through recovery, even if settings change mid-visit.
+    private readonly bool useFuelHoses = SupplyTuning.UseFuelHoses(job.Source.VP.Simple?._ini);
     private float ForwardOffset => positions.ForwardNm ?? Hose?.ForwardOffsetNm ?? 0;
     private UnrepRigging.TransferHose? HoseFor(int candidate)
     {
         if (!hoses.TryGetValue(candidate, out var hose))
-            hoses[candidate] = hose = job.Supplies.Any(s => s.Enabled && s.Stock.Category == "Fuel")
-                ? UnrepRigging.TransferHose.For(job.Source, job.Target, candidate, positions.StationNm) : null;
+            hoses[candidate] = hose = useFuelHoses && job.Target is Vessel surface && job.Supplies.Any(s => s.Enabled && s.Stock.Category == "Fuel")
+                ? UnrepRigging.TransferHose.For(job.Source, surface, candidate, positions.StationNm) : null;
         return hose;
     }
     private float Separation(int candidate) => HoseFor(candidate)?.SeparationNm ?? positions.StationNm;
@@ -239,7 +241,7 @@ internal static class AlongsideClearance
         (supplier.Compartments.getBounds().size.x + receiver.Compartments.getBounds().size.x) / (2 * 27.559496f)
         + 2 * HullMarginNm;
 
-    internal static bool StationClear(Vessel source, Vessel receiver, float lateralNm, float forwardNm)
+    internal static bool StationClear(Vessel source, ObjectBase receiver, float lateralNm, float forwardNm)
     {
         Vector3 station = source.transform.position + (source.transform.right * lateralNm + source.transform.forward * forwardNm) * 27.559496f;
         Vector3 hull = receiver.Compartments.getBounds().size;
@@ -259,7 +261,7 @@ internal static class AlongsideClearance
     [HarmonyPrefix]
     private static void AllowParallelStation(ObjectCollisionAvoidance __instance, ref ObjectBase? __0)
     {
-        if (__instance.ParentObjectBase is not Vessel ship || __0 is not Vessel other) return;
+        if (__instance.ParentObjectBase is not ObjectBase ship || __0 is not ObjectBase other) return;
         if (!SupplyTransfers.Jobs.Any(job => !job.Finished && job.Station?.OwnsReceiver == true
             && (job.Source == ship && job.Target == other || job.Source == other && job.Target == ship))) return;
         if (Math.Abs(Mathf.DeltaAngle(ship.Heading.Value, other.Heading.Value)) > 30) return;
@@ -272,7 +274,7 @@ internal static class AlongsideClearance
         __0 = null;
     }
 
-    internal static bool CorridorsOverlap(Vessel ship, ObjectBase other)
+    internal static bool CorridorsOverlap(ObjectBase ship, ObjectBase other)
     {
         Vector3 offset = other.transform.position - ship.transform.position;
         Vector3 velocity = (other.transform.forward * other._velocityInKnots

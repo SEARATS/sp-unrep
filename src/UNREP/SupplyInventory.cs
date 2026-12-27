@@ -29,18 +29,20 @@ internal class SupplyBin(string key, string name, double capacity, double amount
 [HarmonyPatch]
 internal static class SupplyInventory
 {
-    private static readonly ConditionalWeakTable<Vessel, List<SupplyBin>> Bins = new();
+    private static readonly ConditionalWeakTable<ObjectBase, List<SupplyBin>> Bins = new();
+    private sealed record Hull(bool Vanilla);
+    private static readonly ConditionalWeakTable<ObjectBase, Hull> StockHull = new();
     private static readonly ConditionalWeakTable<WeaponMagazineSystem, HashSet<string>> ExcludedRounds = new();
 
     private static HashSet<string> ReadExcludedRounds(WeaponMagazineSystem magazine)
     {
-        var ini = (magazine._baseObject as Vessel)?.VP.Simple?._ini;
+        var ini = magazine._baseObject?._obp.Simple?._ini;
         if (ini?.readValue("UNREP", "HypotheticalReloads", false) == true) return [];
         string excluded = ini?.readValue(magazine._sectionName, "UNREPExcludedAmmo", "") ?? "";
         return new(excluded.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
     }
 
-    internal static List<SupplyBin> Additional(Vessel ship) => Bins.GetValue(ship, unit =>
+    internal static List<SupplyBin> Additional(ObjectBase ship) => Bins.GetValue(ship, unit =>
     {
         List<SupplyBin> bins = [];
         foreach (var (key, name) in new[]
@@ -48,16 +50,21 @@ internal static class SupplyInventory
             ("Fuel", "Fuel reserve"), ("Food", "Food"),
             ("Water", "Fresh water"), ("SpareParts", "Spare parts"),
         })
+        {
+            // Submarines keep their own power model. Only fit a fuel store on explicit request.
+            if (unit is Submarine && key == "Fuel" && SupplyTuning.ShipQuantity(unit, "FuelCapacityKg") == null) continue;
             bins.Add(new(key, name, SupplyTuning.Value(unit, key + "Capacity"), SupplyTuning.Value(unit, key)));
-        double capacity = SupplyTuning.ShipQuantity(unit, "CargoFuelCapacityKg") ?? 0;
+        }
+        if (unit is not Vessel surface) return bins;
+        double capacity = SupplyTuning.ShipQuantity(surface, "CargoFuelCapacityKg") ?? 0;
         if (capacity > 0 && !unit._obp._supplySystems.Any(system => system.FuelCargoCapacity > 0))
-            bins.Add(new("CargoFuel", "Replenishment fuel", capacity, SupplyTuning.ShipQuantity(unit, "CargoFuelKg") ?? capacity));
-        double aviationFuel = SupplyTuning.AviationFuelCapacity(unit);
+            bins.Add(new("CargoFuel", "Replenishment fuel", capacity, SupplyTuning.ShipQuantity(surface, "CargoFuelKg") ?? capacity));
+        double aviationFuel = SupplyTuning.AviationFuelCapacity(surface);
         if (aviationFuel > 0) bins.Add(new("AviationFuel", "Aviation fuel", aviationFuel, SupplyTuning.Value(unit, "AviationFuel")));
         return bins;
     });
 
-    internal static List<SupplyStock> Read(Vessel ship, bool includeDisabled = false)
+    internal static List<SupplyStock> Read(ObjectBase ship, bool includeDisabled = false)
     {
         List<SupplyStock> stocks = [];
         foreach (var bin in Additional(ship))
@@ -84,7 +91,7 @@ internal static class SupplyInventory
                 {
                     ammo._ap._magazineAmmoCount += (int)delta;
                     if (!magazine._isCampaignMagazine) ship.changeAmmunitionAmount(nativeName, (int)delta);
-                }, () => !magazine.Inoperable.Value, showWhenEmpty: true) { RoundPrice = ammo._ap._ammoPoints });
+                }, () => !magazine.Inoperable.Value, showWhenEmpty: true) { RoundPrice = ammo._ap._ammoPoints, Access = restricted ? ReloadAccess.Excluded : ReloadAccess.Magazine });
         }
         foreach (var chaff in ship._obp._weaponSystems.OfType<WeaponSystemChaff>())
         foreach (var round in DecoyRounds.Of(chaff))
@@ -92,22 +99,35 @@ internal static class SupplyInventory
             stocks.Add(new("ammo/" + round.Reference, "Mounted weapons", SupplyLabels.Ammunition(round.Reference),
                 SupplyLabels.Location(chaff._systemName), "units", () => round.Loaded, () => round.Capacity,
                 delta => round.Load((int)delta), () => !chaff.Inoperable.Value && !chaff._isReloading, showWhenEmpty: true)
-                { ReceiveOnly = true, RoundPrice = round.RoundPrice });
+                { ReceiveOnly = true, RoundPrice = round.RoundPrice, Access = ReloadAccess.Decoy });
         }
+        var ini = ship._obp.Simple?._ini;
+        var options = SupplyTuning.Launchers;
+        bool allow = ini?.readValue("UNREP", "AutoEnableLauncherReloads", options.AutoEnable, performLogging: false) ?? options.AutoEnable;
+        options = options with { AutoEnable = allow };
+        // Both surface ships and submarines live under original/vessels.
+        bool vanilla = allow && !options.IncludeVanilla && StockHull.GetValue(ship, unit =>
+            new(File.Exists(Path.Combine(UnityEngine.Application.streamingAssetsPath, "original", "vessels",
+                unit._obp._objectIniName + ".ini")))).Vanilla;
         foreach (var weapon in ship._obp._weaponSystems)
         foreach (var container in weapon._containers)
         {
             var ammo = container._loadedAmmunition ?? container._initialAmmunition;
             if (ammo == null) continue;
             string reference = ammo._ap._ammunitionFileName;
-            bool reloadable = weapon._reloadableWithoutMagazine && !weapon.hasAMagazine() && container._initialAmmunition == ammo;
+            var access = options.Access(weapon._reloadableWithoutMagazine,
+                weapon.hasAMagazine() || (!weapon._reloadableWithoutMagazine && ini?.doesKeyExist(weapon._sectionName, "AssociatedMagazine") == true),
+                container._initialAmmunition == ammo, weapon is WeaponSystemLauncher && ini != null && container._initialAmmoCount > 0,
+                ini?.doesKeyExist(weapon._sectionName, "ReloadableWithoutMagazine") == true, vanilla);
+            bool reloadable = access is ReloadAccess.Native or ReloadAccess.Automatic;
             stocks.Add(new((reloadable ? "ammo/" : "mounted/") + reference, "Mounted weapons", SupplyLabels.Ammunition(reference),
                 SupplyLabels.Location(weapon._systemName), "units", () => container._weapons.Count, () => container._initialAmmoCount,
                 reloadable ? delta => container.LoadAmmo((int)delta) : null,
                 () => !weapon.Inoperable.Value && !weapon._isReloading && !weapon._executingEngageTask,
-                showWhenEmpty: container._initialAmmoCount > 0) { ReceiveOnly = reloadable, RoundPrice = ammo._ap._ammoPoints });
+                showWhenEmpty: container._initialAmmoCount > 0) { Access = access, ReceiveOnly = reloadable, RoundPrice = ammo._ap._ammoPoints });
         }
 
+        if (ship is not Vessel vessel) return stocks;
         if (ship._obp._flightDeck is { } deck)
         {
             stocks.Add(new("ammo-points", "Aviation stores", "General ordnance", "Aviation Magazine", "points",
@@ -139,16 +159,16 @@ internal static class SupplyInventory
                 () => !system.Inoperable.Value));
             AddCategories(stocks, system._accountableAmmunition, system._accountableAmmunitionCapacity,
                 "Replenishment cargo", location, () => { }, () => !system.Inoperable.Value,
-                byReference: ship.VP.Simple?._ini?.readValue(system._sectionName, "UNREPAmmoByReference", false) == true);
+                byReference: vessel.VP.Simple?._ini?.readValue(system._sectionName, "UNREPAmmoByReference", false) == true);
         }
-        stocks.AddRange(AmmunitionPools.For(ship));
+        stocks.AddRange(AmmunitionPools.For(vessel));
         return stocks;
     }
 
     internal static string Structure(Vessel ship) => string.Join("|", ship._obp._flightDeck?.FlightDeckTasks
         .Select(task => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(task).ToString()) ?? []);
 
-    internal static IEnumerable<SupplyStock> Transferable(Vessel ship, string key) =>
+    internal static IEnumerable<SupplyStock> Transferable(ObjectBase ship, string key) =>
         Read(ship).Where(stock => stock.Key == key && stock.Transferable);
 
     internal static List<SupplyStock> Stacked(Vessel ship, bool includeDisabled = false, bool byLocation = false) => Read(ship, includeDisabled)
@@ -176,10 +196,16 @@ internal static class SupplyInventory
     {
         SupplyPolicy.For(__instance).Save(ini, sectionName);
         AmmunitionPools.Persist(__instance, ini, sectionName, load: false);
+        SaveBins(__instance, ini, sectionName);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Submarine), nameof(Submarine.SaveStateToFile))]
+    private static void SaveBins(ObjectBase __instance, IniHandler ini, string sectionName)
+    {
         if (Bins.TryGetValue(__instance, out var bins))
             foreach (var bin in bins)
             {
-                double cargo = VertrepOperation.AirborneCargo(__instance, "unrep/" + bin.Key);
+                double cargo = __instance is Vessel ship ? VertrepOperation.AirborneCargo(ship, "unrep/" + bin.Key) : 0;
                 ini.writeValue(sectionName, "UNREP_" + bin.Key, (float)(bin.Amount + cargo));
             }
     }
@@ -189,6 +215,12 @@ internal static class SupplyInventory
     {
         SupplyPolicy.For(__instance).Load(ini, sectionName);
         AmmunitionPools.Persist(__instance, ini, sectionName, load: true);
+        LoadBins(__instance, ini, sectionName);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Submarine), nameof(Submarine.LoadStateFromFile))]
+    private static void LoadBins(ObjectBase __instance, IniHandler ini, string sectionName)
+    {
         foreach (var bin in Additional(__instance))
         {
             double amount = ini.readValue(sectionName, "UNREP_" + bin.Key, (float)bin.Amount);
