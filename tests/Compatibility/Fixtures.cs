@@ -32,6 +32,9 @@ namespace SeaPower
         internal Property<bool> IsSubmerged { get; } = new(false);
         internal Property<float> DesiredAltitude { get; } = new(0);
         internal Submarine _geoPosition => this;
+        internal Submarine SP => this;
+        internal float _bowUnderWater => 0.09f;
+        internal float _trimDepth => 0.01f;
         internal float _height { get; set; }
     }
     internal class ObjectsManager;

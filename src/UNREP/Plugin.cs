@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace UNREP;
 
-[ACPlugin("crimean-tom.unrep", "UNREP", "0.2.23", after: new[] { Controls.Plugin.Id })]
+[ACPlugin("crimean-tom.unrep", "UNREP", "0.2.24", after: new[] { Controls.Plugin.Id })]
 #if SP_BETA
 [ACDependency(Controls.Plugin.Id, "0.4.1", null)]
 #else

@@ -27,8 +27,9 @@ internal readonly record struct LauncherOptions(bool AutoEnable, bool RespectExp
 
 internal static class CompatibilityRules
 {
-    internal static bool Surfaced(bool submerged, double desiredAltitude, double heightMeters) =>
-        !submerged && desiredAltitude >= 0 && heightMeters >= -0.5;
+    // Match the game's hull-specific surface transition. Both quantities are in Unity units.
+    internal static bool Surfaced(bool submerged, double desiredAltitude, double height, double bowDepth) =>
+        !submerged && desiredAltitude >= 0 && height >= -Math.Max(0, bowDepth);
 
     internal static string Rigging(string id, string? requested)
     {

@@ -159,7 +159,8 @@ internal static class SupplyTransfers
     private static float previous = float.NaN;
     private static ObjectsManager? world;
     internal static bool Surfaced(ObjectBase target) => target is not Submarine sub ||
-        CompatibilityRules.Surfaced(sub.IsSubmerged.Value, sub.DesiredAltitude.Value, sub._geoPosition._height);
+        CompatibilityRules.Surfaced(sub.IsSubmerged.Value, sub.DesiredAltitude.Value, sub._geoPosition._height,
+            sub.SP._bowUnderWater - sub.SP._trimDepth);
     internal static bool Available(ObjectBase? ship) => ship is Vessel or Submarine && ship != null && ship._obp != null && !ship.IsDestroyed
         && ship.IsPlayerUnit && ship.AcceptsOrdersFromPlayer;
     internal static string Blocked(Vessel source, ObjectBase target)

@@ -1,6 +1,21 @@
 # UNREP change notes
 
-## 0.2.23 unreleased
+## 0.2.24 public beta for Sea Power 0.9.3-261216b
+
+- This separate beta includes Controls 0.4.1. Enable Keel and disable the
+  regular UNREP and standalone Controls items when using the beta.
+- Keep a submarine's dive order when restoring its previous route. Use the
+  hull's bow depth and trim when deciding whether it is on the surface.
+- Verified on 0.9.3-261216b with Keel 0.9.1 and standalone Controls off.
+  A surfaced Los Angeles received one Mk 48 Mod 4. After the dive order it
+  kept its waypoint, descended and received no more rounds. The supplier
+  spent exactly 4,695 points.
+- The included 0.2.23 changes were tested in a disposable beta mission.
+  Each of eight MNO fittings on donor hulls delivered 1,000 kg of fuel.
+  An automatic launcher received two rounds while an explicitly disabled
+  launcher remained unchanged. The full MNO mod stack was not installed.
+
+## 0.2.23 development changes included in the beta
 
 - Reuse animated hose fittings on eight MNO support ships or name a donor
   hull with `RiggingProfile`. Existing ships keep their own capacities.
@@ -15,10 +30,9 @@
   hull mappings, pool weights, launcher rule and compatibility work.
   See MNO-LICENSE.txt for source and permission.
 - Offline verification covers matching, point conservation, both decoy
-  layouts, queue checks and dive interruption. Rendering and live transfers
-  still need an in-game check.
+  layouts, queue checks and dive interruption.
 
-## 0.2.22 unreleased
+## 0.2.22 development changes included in the beta
 
 - Added a Gameplay switch for alongside transfers without hose simulation.
   Existing settings keep full rigging. A supplier can opt out individually

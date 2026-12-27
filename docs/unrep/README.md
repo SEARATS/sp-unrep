@@ -79,7 +79,7 @@ inside UNREP and leaves the game's launcher flags alone.
 
 Surface the submarine, then queue it from a friendly supplier's Supplies tab
 or use `[UNREPOrders]`. The submarine must have a surface depth order and be
-within 0.5 m of the surface with the game reporting it surfaced. A dive order
+above the hull's bow immersion threshold after trim, with the game reporting it surfaced. A dive order
 or loss of surface contact releases the station before the next debit.
 Delivered stores stay aboard. Requeue when surfaced. The same range, speed,
 formation, side and stock rules apply as for surface ships.

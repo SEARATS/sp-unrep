@@ -62,10 +62,22 @@ internal class MovementLease(ObjectBase unit)
     {
         Active.Remove(unit);
         if (!Owned) return;
+        // The first restored waypoint is executed again. Its old Surface preset
+        // must not undo a dive issued while we owned the alongside station.
+        var sub = unit as Submarine;
+        float altitude = sub?.DesiredAltitude.Value ?? 0;
+        if (altitude < 0 && route.Count != 0)
+        {
+            var first = route[0];
+            first._heightState = first._isRelative ? WaypointData.WaypointHeightState.NoChange
+                : WaypointData.WaypointHeightState.Number;
+            first._geoposition._height = altitude;
+        }
         unit.RemoveWaypoints();
         unit.ImportWaypoints(route);
         if (OwnsSpeed) unit.SetSpeedCommand(originalSpeed);
         if (!independent && unit.Formation == formation) formation?.ReturnToFormation(unit);
+        if (altitude < 0) sub!.setDepth(-altitude);
         waypoint = null;
     }
 
