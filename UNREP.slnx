@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/UNREP/UNREP.csproj" />
+  <Project Path="external/sp-controls/src/Controls/Controls.csproj" />
+</Solution>

@@ -68,8 +68,8 @@ precedence over the vessel station, which can override its shared rig.
   `ShowHose=False` in the mission keeps the stock hose and draws only the wire.
   Simple `Wire` and `Hose` lines remain available.
 
-[Spruance scenario](../../src/UNREP/scenarios/spruance-rigging.ini) ·
-[Sacramento hose stations](../../src/UNREP/unit_extensions/usn_aoe_sacramento_unrep_rigging.ini) ·
+[Spruance scenario](../../src/UNREP/scenarios/spruance-rigging.ini) ï¿½
+[Sacramento hose stations](../../src/UNREP/unit_extensions/usn_aoe_sacramento_unrep_rigging.ini) ï¿½
 [Spruance receiving points](../../src/UNREP/unit_extensions/usn_dd_spruance_unrep_rigging.ini)
 
 ### Scenario completion triggers
@@ -144,7 +144,7 @@ order. Omit `HoldWaypoints` to use the orbit.
 - Requires Controls & Settings 0.2.2 or newer at runtime.
 
 Independent AnchorChain mod for Sea Power `0.9.1-261112`.
-Version 0.1.3 (unreleased) requires [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
+UNREP requires version 0.3.2 or newer of [Controls & Settings](../../external/sp-controls/src/Controls/README.md)
 for its native controls and scripted settings page; existing settings files remain valid.
 Flight-deck traffic and zone APIs vary between game assemblies. UNREP uses them
 when present. Builds without them use landing-point claims and blocking links,
@@ -391,7 +391,7 @@ and other traffic. A stationary supplier does not start moving automatically.
 
 Sacramento carries 1,200,000 general aviation ordnance points, 84 Phoenix missiles, 48 air-launched Harpoons and 160 air torpedoes. Kilauea carries 800,000 general aviation points. Both ships carry 100 rounds each of standard, early, late and RR-144 ship chaff. Queue the carrier or receiving ship in Supplies. Common points replenish the flight deck. Chaff transfers by matching round type and can refill a spent launcher directly when it has no magazine.
 
-Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento carries 96 and Kilauea carries 12 as scenario allowances. Sacramento also stocks ship-launched Harpoons, Standard and Sea Sparrow variants, ASROC, torpedoes, gun rounds and CIWS ammunition. Its three 16-inch stocks and 5-inch/38 stock match the stock Iowa's magazine counts. The optional [TRAM pack](../tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
+Bunker Hill can receive SM-2 rounds in its Mk 41 during ordinary UNREP. Sacramento carries 96 and Kilauea carries 12 as scenario allowances. Sacramento also stocks ship-launched Harpoons, Standard and Sea Sparrow variants, ASROC, torpedoes, gun rounds and CIWS ammunition. Its three 16-inch stocks and 5-inch/38 stock match the stock Iowa's magazine counts. The optional [TRAM pack](https://github.com/agm-114/crimean-tom/blob/main/docs/tram/README.md) enables hypothetical transfers such as VLS Tomahawks. Both use the Supplies tab and debit the supplying ship.
 
 
 ### Ship ammunition point pools

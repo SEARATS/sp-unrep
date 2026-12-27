@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.suo
+src/UNREP/thumbnail.jpg
+__pycache__/

@@ -1,5 +1,11 @@
 # UNREP change notes
 
+## 0.2.21 unreleased
+
+- UNREP now builds in SEARATS/sp-unrep with pinned Controls and SP Internals.
+  Initialize submodules recursively. No changes to gameplay, INIs or runtime requirements.
+- The standalone Release build passed without deploying to Sea Power.
+
 ## 0.2.20 | 2026-12-06
 
 - Sacramento starts with 14,490,000 kg of marine fuel cargo, 7,170,000 kg of aviation fuel, 450,000 kg of food and 90,000 kg of spares. Its mixed load is based on figures shared by G3arJammer. The fixed SM-2MR Block II stock increases from 12 to 96 as a gameplay allowance.
@@ -80,7 +86,7 @@
 
 - Sacramento and Boris Chilikin can transfer fuel through two hoses to a compatible receiver. Each hose starts contributing when it connects. Cancelling the visit recovers both hoses.
 - Added aft receiving points to 28 stock large-combatant profiles. Existing single-hose profiles continue to work.
-- Sea Power 0.9.3-261116 measured 40 kg/s for two connected hoses and 20 kg/s for one. Tested both sides of each two-hose supplier, a Boghammar receiver, Kazbek’s single kingpost and hose recovery after cancellation.
+- Sea Power 0.9.3-261116 measured 40 kg/s for two connected hoses and 20 kg/s for one. Tested both sides of each two-hose supplier, a Boghammar receiver, Kazbekï¿½s single kingpost and hose recovery after cancellation.
 
 ## 0.2.6 unreleased
 

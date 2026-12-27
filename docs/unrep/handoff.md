@@ -20,7 +20,7 @@ This is context, not authorization to restart a later user's game session.
 The inventory and tab changes are committed and pushed. UNREP has stacked
 inventory rows, per-ship minimum reserves, and UNREP/VERTREP tabs enabled from
 Supplies. See README for the current workflow and
-[tab verification](verification-20260912.md) for the earlier runtime checks.
+tab verification from 2026-09-12 for the earlier runtime checks.
 Deployment and verification differ by change, as recorded below.
 `SupplyPolicy.cs` owns switches, reserve floors and their save data;
 `TransferView.cs` owns UNREP and `VertrepView.cs` owns VERTREP. Save keys use unpadded Base64;
@@ -293,7 +293,7 @@ These are gaps, not approved tasks:
 
 ## Verification evidence
 
-The latest [tab verification](verification-20260912.md) covers enabling/disabling
+The latest tab verification from 2026-09-12 covers enabling/disabling
 tabs, ship switching, minimum enforcement, save/load and window recreation.
 The following checks describe the older transfer implementation and UI fix.
 
@@ -327,7 +327,7 @@ Run from the repository root. Prefer the CLI over computer use.
 ```powershell
 # Compile without touching the running installation.
 dotnet build src/UNREP/UNREP.csproj -p:DeployToGame=false
-$cli = './src/SeaPower.Cli/bin/Debug/net10.0/seapower-cli.exe'
+$cli = 'seapower-cli'
 & $cli game-status
 & $cli menu
 & $cli status
@@ -366,6 +366,6 @@ has two airborne CH-46s and two receivers. Useful control names: `SupplyInventor
 `VertrepAvailableHelicopters`, `AssignVertrepHelicopter`, `VertrepHelicopters`,
 `UnassignVertrepHelicopter`. `Options` is an array, so LINQ uses `Options.Length`.
 
-See [CLI README](../seapower-cli/README.md) for exit, encyclopedia, screenshots,
+See [CLI README](https://github.com/SEARATS/sp-cli) for exit, encyclopedia, screenshots,
 details and time controls. Close agent-launched games after tests unless the user
 wants them left open. Do not shut down the machine or manipulate unrelated apps.

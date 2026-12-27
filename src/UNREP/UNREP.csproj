@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>0.2.20</Version>
+    <Version>0.2.21</Version>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <PluginDeployDirectory>$(SeaPowerDir)\Sea Power_Data\StreamingAssets\UNREP</PluginDeployDirectory>
   </PropertyGroup>
@@ -21,7 +21,7 @@
     <None Update="@(UnitExtensions)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../external/sp-controls/src/Controls/Controls.csproj" Private="false" />
+    <ProjectReference Include="$(ControlsProject)" Private="false" />
   </ItemGroup>
   <Target Name="DeployToSeaPower" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' and '$(DeployToGame)' == 'true'">
     <Error Condition="!Exists('$(SeaPowerDir)\Sea Power.exe')" Text="Sea Power was not found. Set SeaPowerDir." />
